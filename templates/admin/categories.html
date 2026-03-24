@@ -1,0 +1,146 @@
+{% extends "admin/base.html" %}
+{% block content %}
+<h1>Categories</h1>
+
+<details style="margin-bottom: 1.5rem;">
+    <summary style="cursor: pointer; font-weight: 500;">+ Add Category</summary>
+    <form id="addCategoryForm" style="max-width: 400px; margin-top: 1rem; padding: 1rem; background: var(--color-cream); border-radius: var(--radius);">
+        <div class="form-group">
+            <label>Name</label>
+            <input type="text" name="name" required>
+        </div>
+        <div class="form-group">
+            <label>Slug <span style="font-weight:400; color:#888;">(optional, auto-generated)</span></label>
+            <input type="text" name="slug" placeholder="e.g. face-masks">
+        </div>
+        <div class="form-group">
+            <label>Category Image URL <span style="font-weight:400; color:#888;">(optional)</span></label>
+            <input type="text" name="image_url" placeholder="https://...">
+        </div>
+        <button type="submit" class="btn btn-primary">Add Category</button>
+    </form>
+</details>
+
+<table class="admin-table">
+    <thead>
+        <tr>
+            <th>Image</th>
+            <th>Name</th>
+            <th>Slug</th>
+            <th>Products</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for cat in categories %}
+        <tr data-category-id="{{ cat.id }}">
+            <td>
+                {% if cat.image_url %}
+                <img src="{{ cat.image_url }}" alt="{{ cat.name }}" style="width:40px; height:40px; object-fit:cover; border-radius:4px;">
+                {% else %}
+                <span style="color:#ccc;">—</span>
+                {% endif %}
+            </td>
+            <td>{{ cat.name }}</td>
+            <td>{{ cat.slug }}</td>
+            <td>{{ cat.product_count }}</td>
+            <td>
+                <button type="button" class="btn btn-outline btn-sm edit-category-btn" data-id="{{ cat.id }}">Edit</button>
+                <button type="button" class="btn btn-danger btn-sm delete-category-btn" data-id="{{ cat.id }}" data-name="{{ cat.name }}">Delete</button>
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5">No categories yet.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<div id="editCategoryModal" class="admin-modal" style="display: none;" onclick="if(event.target===this)this.style.display='none'">
+    <div class="admin-modal-content">
+        <h3>Edit Category</h3>
+        <form id="editCategoryForm">
+            <input type="hidden" id="editCategoryId">
+            <div class="form-group">
+                <label>Name</label>
+                <input type="text" id="editCategoryName" required>
+            </div>
+            <div class="form-group">
+                <label>Slug</label>
+                <input type="text" id="editCategorySlug">
+            </div>
+            <div class="form-group">
+                <label>Category Image URL</label>
+                <input type="text" id="editCategoryImage" placeholder="https://...">
+            </div>
+            <button type="submit" class="btn btn-primary">Save</button>
+            <button type="button" class="btn btn-outline" id="closeCategoryModal">Cancel</button>
+        </form>
+    </div>
+</div>
+
+<script>
+const categoriesData = {{ categories|tojson }};
+
+document.querySelectorAll('.edit-category-btn').forEach(btn => {
+    btn.onclick = () => {
+        const cat = categoriesData.find(x => x.id == btn.dataset.id);
+        if (!cat) return;
+        document.getElementById('editCategoryId').value = cat.id;
+        document.getElementById('editCategoryName').value = cat.name || '';
+        document.getElementById('editCategorySlug').value = cat.slug || '';
+        document.getElementById('editCategoryImage').value = cat.image_url || '';
+        document.getElementById('editCategoryModal').style.display = 'flex';
+    };
+});
+
+document.getElementById('closeCategoryModal').onclick = () => {
+    document.getElementById('editCategoryModal').style.display = 'none';
+};
+
+document.getElementById('editCategoryForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const id = document.getElementById('editCategoryId').value;
+    const data = {
+        name: document.getElementById('editCategoryName').value,
+        slug: document.getElementById('editCategorySlug').value || null,
+        image_url: document.getElementById('editCategoryImage').value || null
+    };
+    const res = await fetch('/admin/api/categories/' + id, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    });
+    if (res.ok) location.reload();
+};
+
+document.querySelectorAll('.delete-category-btn').forEach(btn => {
+    btn.onclick = async () => {
+        if (!confirm('Delete "' + btn.dataset.name + '"?\n\nProducts in this category will become uncategorised.')) return;
+        const res = await fetch('/admin/api/categories/' + btn.dataset.id, { method: 'DELETE' });
+        if (res.ok) location.reload();
+    };
+});
+
+document.getElementById('addCategoryForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    const data = {
+        name: form.name.value,
+        slug: form.slug.value || null,
+        image_url: form.image_url.value || null
+    };
+    const res = await fetch('/admin/api/categories', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    });
+    if (res.ok) {
+        form.reset();
+        location.reload();
+    } else {
+        const err = await res.json();
+        alert(err.error || 'Failed');
+    }
+};
+</script>
+{% endblock %}

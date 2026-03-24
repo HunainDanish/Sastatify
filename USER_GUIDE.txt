@@ -1,0 +1,109 @@
+SASTA BAZAR - USER GUIDE
+========================
+
+FOR SHOPPERS (CUSTOMERS)
+------------------------
+
+Browsing Products
+  1. Homepage - View featured skincare products and promotions.
+  2. Shop - Click Shop in the navigation to see all products.
+  3. Categories - Filter by Cleansers, Moisturizers, Serums, Face Masks, or Sunscreen.
+  4. Search - Use the search box to find products by name.
+
+Product Page
+  - View product images, description, and price.
+  - Use the + and - buttons to select quantity.
+  - Click Add to Cart to add the item to your cart.
+
+Cart
+  - Click Cart in the header to view your items.
+  - Remove items with the Remove button.
+  - Check the subtotal, shipping, and total before checkout.
+  - Click Proceed to Checkout to complete your order.
+
+Checkout
+  1. Enter your full name, email, and shipping address.
+  2. Optionally add your phone number for delivery updates.
+  3. Choose a payment method:
+     - Cash on Delivery (COD) - Pay when the order is delivered.
+     - Card (Stripe) - Pay by card if this option is available.
+  4. Click Place Order.
+  5. You'll see a confirmation page with your order number.
+
+After Ordering
+  - Save your order number for reference.
+  - Check your email for confirmation.
+  - Contact the store (email or phone in the footer) for any questions.
+
+
+FOR STORE OWNERS (ADMIN)
+------------------------
+
+Logging In
+  1. Go to http://127.0.0.1:8080/admin
+  2. Default login: admin / admin123
+  3. Change this password in production.
+
+Dashboard
+  - View total orders and product count.
+  - See recent orders.
+  - Quick links to Products, Orders, and Settings.
+
+Managing Products
+  1. Go to Admin > Products.
+  2. Add Product - Expand "+ Add Product" and fill in:
+     - Name, description
+     - Price (and optional compare-at price for discounts)
+     - Category
+     - Stock quantity
+     - Featured (to show on homepage)
+  3. Click Add Product to save.
+
+Managing Orders
+  1. Go to Admin > Orders.
+  2. View all orders with customer details and totals.
+  3. Update status using the dropdown:
+     - Pending - New order
+     - Processing - Being prepared
+     - Shipped - Sent to customer
+     - Delivered - Completed
+     - Cancelled - Order cancelled
+
+Store Settings
+  1. Go to Admin > Settings.
+  2. Customize:
+     - Store Name - e.g. "Sasta Bazar"
+     - Tagline - Short slogan
+     - Currency Symbol - e.g. "Rs." or "$"
+     - Support Email & Phone - Contact details
+     - Shipping Fee - Fixed delivery charge
+     - Tax Rate - Percentage (0 if none)
+     - Cash on Delivery - Turn COD on/off
+     - Stripe Payments - Turn card payments on/off (requires Stripe keys)
+     - Extra Header Links - Add nav links (format: About|/about, FAQ|/faq)
+     - Footer Copyright - Custom copyright text
+     - Footer Extra - Extra HTML for footer (links, text, etc.)
+  3. Click Save Settings.
+
+Stripe (Card Payments)
+  1. Create a Stripe account at https://stripe.com
+  2. Get your Publishable key and Secret key from the Stripe Dashboard.
+  3. In Admin > Settings:
+     - Enable Stripe Payments.
+     - Paste your Stripe Publishable Key.
+  4. Set STRIPE_SECRET_KEY in your environment or config.py for security.
+
+
+QUICK REFERENCE
+---------------
+
+  Action              Where
+  ---------------     ---------------
+  Browse products     Home / Shop
+  Add to cart         Product page
+  View cart           Cart link
+  Place order         Checkout
+  Admin login         /admin
+  Add products        Admin > Products
+  Update orders       Admin > Orders
+  Change store info   Admin > Settings

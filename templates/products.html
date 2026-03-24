@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="section shop-page">
+    <div class="shop-header">
+        <h1 class="section-title">Shop All Skincare</h1>
+        <form class="search-bar search-bar-large" action="{{ url_for('products') }}" method="get">
+            {% if current_category %}
+            <input type="hidden" name="category" value="{{ current_category }}">
+            {% endif %}
+            <input type="text" name="q" placeholder="Search products..." value="{{ search or '' }}">
+        </form>
+    </div>
+
+    <div class="shop-layout">
+        <aside class="shop-sidebar section-bg">
+            <h3 class="sidebar-title">Categories</h3>
+            <nav class="sidebar-nav">
+                <a href="{{ url_for('products') }}" class="{{ 'active' if not current_category else '' }}">All Products</a>
+                {% for cat in categories %}
+                <a href="{{ url_for('products', category=cat.slug) }}" class="{{ 'active' if current_category == cat.slug else '' }}">{{ cat.name }}</a>
+                {% endfor %}
+            </nav>
+            <div class="sidebar-divider"></div>
+            <p class="sidebar-hint">Filter by category to find exactly what you need.</p>
+        </aside>
+
+        <div class="shop-main">
+            <div class="categories-bar categories-bar-compact">
+                <a href="{{ url_for('products') }}" class="{{ 'active' if not current_category else '' }}">All</a>
+                {% for cat in categories %}
+                <a href="{{ url_for('products', category=cat.slug) }}" class="{{ 'active' if current_category == cat.slug else '' }}">{{ cat.name }}</a>
+                {% endfor %}
+            </div>
+
+            <div class="product-grid">
+                {% for product in products %}
+                <article class="product-card">
+                    <a href="{{ url_for('product_detail', slug=product.slug) }}">
+                        <div class="product-image">
+                            {% if product.image_url %}
+                            <img src="{{ product.image_url }}" alt="{{ product.name }}">
+                            {% else %}
+                            ✨
+                            {% endif %}
+                        </div>
+                        <div class="product-info">
+                            <h3>{{ product.name }}</h3>
+                            <div class="product-price">
+                                {% if product.compare_at_price and product.compare_at_price > product.price %}
+                                <span class="original">{{ settings.currency_symbol|default('Rs.') }}{{ "%.0f"|format(product.compare_at_price) }}</span>
+                                {% endif %}
+                                <span>{{ settings.currency_symbol|default('Rs.') }}{{ "%.0f"|format(product.price) }}</span>
+                            </div>
+                        </div>
+                    </a>
+                </article>
+                {% else %}
+                <p style="grid-column: 1/-1; text-align: center; padding: 3rem;">No products found.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

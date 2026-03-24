@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="product-detail">
+    <div class="product-detail-grid">
+        <div class="product-detail-image">
+            {% if product.image_url %}
+            <img src="{{ product.image_url }}" alt="{{ product.name }}">
+            {% else %}
+            <div style="display: flex; align-items: center; justify-content: center; height: 100%; font-size: 5rem;">✨</div>
+            {% endif %}
+        </div>
+        <div class="product-detail-info">
+            {% if product.category_name %}
+            <p style="color: var(--color-sage); font-size: 0.9rem;">{{ product.category_name }}</p>
+            {% endif %}
+            <h1>{{ product.name }}</h1>
+            <div class="price">
+                {% if product.compare_at_price and product.compare_at_price > product.price %}
+                <span class="original" style="text-decoration: line-through; color: var(--color-charcoal-light); margin-right: 0.5rem;">{{ settings.currency_symbol|default('Rs.') }}{{ "%.0f"|format(product.compare_at_price) }}</span>
+                {% endif %}
+                {{ settings.currency_symbol|default('Rs.') }}{{ "%.0f"|format(product.price) }}
+            </div>
+            <p class="description">{{ product.description or 'Premium skincare product.' }}</p>
+            <div class="quantity-selector">
+                <button type="button" id="qtyMinus">−</button>
+                <input type="number" id="qtyInput" value="1" min="1" max="{{ product.stock }}">
+                <button type="button" id="qtyPlus">+</button>
+            </div>
+            <button class="btn btn-primary btn-block" id="addToCart" data-product-id="{{ product.id }}" data-product-name="{{ product.name }}" data-price="{{ product.price }}">
+                Add to Cart
+            </button>
+            <button class="btn btn-outline btn-block" id="buyNow" data-product-id="{{ product.id }}" data-product-name="{{ product.name }}" data-price="{{ product.price }}" style="margin-top: 0.5rem;">
+                Buy Now
+            </button>
+            <p style="margin-top: 1rem; font-size: 0.9rem; color: var(--color-charcoal-light);">{{ product.stock }} in stock</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function() {
+    const qtyInput = document.getElementById('qtyInput');
+    const max = parseInt(qtyInput.max) || 999;
+    document.getElementById('qtyMinus').onclick = () => {
+        let v = parseInt(qtyInput.value) || 1;
+        qtyInput.value = Math.max(1, v - 1);
+    };
+    document.getElementById('qtyPlus').onclick = () => {
+        let v = parseInt(qtyInput.value) || 1;
+        qtyInput.value = Math.min(max, v + 1);
+    };
+    document.getElementById('addToCart').onclick = () => {
+        const btn = document.getElementById('addToCart');
+        const id = btn.dataset.productId;
+        const name = btn.dataset.productName;
+        const price = parseFloat(btn.dataset.price);
+        const qty = parseInt(qtyInput.value) || 1;
+        window.addToCart({ id: parseInt(id), name, price, quantity: qty });
+        btn.textContent = 'Added!';
+        setTimeout(() => btn.textContent = 'Add to Cart', 1500);
+    };
+
+    document.getElementById('buyNow').onclick = () => {
+        const btn = document.getElementById('buyNow');
+        const id = btn.dataset.productId;
+        const name = btn.dataset.productName;
+        const price = parseFloat(btn.dataset.price);
+        const qty = parseInt(qtyInput.value) || 1;
+        window.addToCart({ id: parseInt(id), name, price, quantity: qty });
+        window.location.href = '/checkout';
+    };
+})();
+</script>
+{% endblock %}

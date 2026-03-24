@@ -1,0 +1,40 @@
+{% extends "admin/base.html" %}
+{% block content %}
+<h1>Dashboard</h1>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin: 2rem 0;">
+    <div style="background: white; padding: 1.5rem; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08);">
+        <p style="color: var(--color-charcoal-light);">Total Orders</p>
+        <p style="font-size: 2rem; font-weight: 700; color: var(--color-sage);">{{ order_count }}</p>
+    </div>
+    <div style="background: white; padding: 1.5rem; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08);">
+        <p style="color: var(--color-charcoal-light);">Products</p>
+        <p style="font-size: 2rem; font-weight: 700; color: var(--color-sage);">{{ product_count }}</p>
+    </div>
+</div>
+
+<h2 style="margin-top: 2rem;">Recent Orders</h2>
+<table class="admin-table">
+    <thead>
+        <tr>
+            <th>Order #</th>
+            <th>Customer</th>
+            <th>Total</th>
+            <th>Status</th>
+            <th>Date</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for order in recent_orders %}
+        <tr>
+            <td><a href="{{ url_for('admin_orders') }}">{{ order.order_number }}</a></td>
+            <td>{{ order.customer_name }}</td>
+            <td>{{ settings.currency_symbol|default('Rs.') }}{{ "%.0f"|format(order.total) }}</td>
+            <td><span class="status-badge status-{{ order.status }}">{{ order.status }}</span></td>
+            <td>{{ order.created_at[:10] if order.created_at else '' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5">No orders yet.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

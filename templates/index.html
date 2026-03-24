@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero hero-store">
+    <div class="hero-overlay"></div>
+    <div class="hero-content">
+        <h1>{{ settings.store_name|default('Sasta Bazar') }}</h1>
+        <p>{{ settings.tagline|default('Affordable Skincare for Everyone') }}</p>
+        <form class="hero-search" action="{{ url_for('products') }}" method="get">
+            <input type="text" name="q" placeholder="Search products..." autocomplete="off">
+            <button type="submit" class="btn btn-primary">Search</button>
+        </form>
+        <div class="hero-buttons">
+            <a href="{{ url_for('products') }}" class="btn btn-primary">Shop All</a>
+            <a href="{{ url_for('products', category='serums') }}" class="btn btn-outline btn-hero">Browse Serums</a>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <h2 class="section-title">Shop by Category</h2>
+    <div class="category-slider-wrap">
+        <button class="slider-btn slider-prev" id="catSliderPrev" aria-label="Previous">‹</button>
+        <div class="category-slider" id="categorySlider">
+        <div class="category-slider-track">
+        {% for cat in categories %}
+        {% set cat_imgs = {'cleansers': '1598440947619-2c35fc9aa908', 'moisturizers': '1556228720-195a672e8a03', 'serums': '1571781926291-c477ebfd024b', 'face-masks': '1608241125612-7782e0fec12f', 'sunscreen': '1556228720-195a672e8a03'} %}
+        <a href="{{ url_for('products', category=cat.slug) }}" class="category-card category-slide">
+            <div class="category-card-image" style="background-image: url('https://images.unsplash.com/photo-{{ cat_imgs.get(cat.slug, '1556228720-195a672e8a03') }}?w=400&h=300&fit=crop');"></div>
+            <div class="category-card-overlay"></div>
+            <span class="category-card-name">{{ cat.name }}</span>
+        </a>
+        {% endfor %}
+        </div>
+        </div>
+        <button class="slider-btn slider-next" id="catSliderNext" aria-label="Next">›</button>
+    </div>
+</section>
+
+<section class="section section-bg section-pattern">
+    <h2 class="section-title">Featured Products</h2>
+    <div class="product-grid product-grid-large">
+        {% for product in products %}
+        <article class="product-card">
+            <a href="{{ url_for('product_detail', slug=product.slug) }}">
+                <div class="product-image">
+                    {% if product.image_url %}
+                    <img src="{{ product.image_url }}" alt="{{ product.name }}">
+                    {% else %}
+                    ✨
+                    {% endif %}
+                </div>
+                <div class="product-info">
+                    <h3>{{ product.name }}</h3>
+                    <div class="product-price">
+                        {% if product.compare_at_price and product.compare_at_price > product.price %}
+                        <span class="original">{{ settings.currency_symbol|default('Rs.') }}{{ "%.0f"|format(product.compare_at_price) }}</span>
+                        {% endif %}
+                        <span>{{ settings.currency_symbol|default('Rs.') }}{{ "%.0f"|format(product.price) }}</span>
+                    </div>
+                </div>
+            </a>
+        </article>
+        {% else %}
+        <p style="grid-column: 1/-1; text-align: center;">No products yet. Add some in the admin!</p>
+        {% endfor %}
+    </div>
+    <div class="section-cta">
+        <a href="{{ url_for('products') }}" class="btn btn-primary">View All Products</a>
+    </div>
+</section>
+
+<section class="section">
+    <div class="store-features">
+        <div class="store-feature">
+            <div class="store-feature-icon">🌿</div>
+            <h3>Natural Ingredients</h3>
+            <p>Clean, skin-friendly formulations</p>
+        </div>
+        <div class="store-feature">
+            <div class="store-feature-icon">💰</div>
+            <h3>Best Prices</h3>
+            <p>Quality skincare at affordable rates</p>
+        </div>
+        <div class="store-feature">
+            <div class="store-feature-icon">🚚</div>
+            <h3>Fast Delivery</h3>
+            <p>Quick shipping nationwide</p>
+        </div>
+        <div class="store-feature">
+            <div class="store-feature-icon">✨</div>
+            <h3>Premium Quality</h3>
+            <p>Curated selection of top brands</p>
+        </div>
+    </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+(function() {
+    const slider = document.getElementById('categorySlider');
+    const prev = document.getElementById('catSliderPrev');
+    const next = document.getElementById('catSliderNext');
+    if (slider && prev && next) {
+        const step = 220;
+        prev.onclick = () => { slider.scrollBy({ left: -step, behavior: 'smooth' }); };
+        next.onclick = () => { slider.scrollBy({ left: step, behavior: 'smooth' }); };
+    }
+})();
+</script>
+{% endblock %}

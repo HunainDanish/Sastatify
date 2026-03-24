@@ -1,0 +1,256 @@
+{% extends "admin/base.html" %}
+{% block content %}
+<h1>Products</h1>
+
+<!-- CSV Import -->
+<details style="margin-bottom: 1rem;">
+    <summary style="cursor: pointer; font-weight: 500;">📥 Import from CSV</summary>
+    <div style="max-width: 400px; margin-top: 1rem; padding: 1rem; background: var(--color-cream); border-radius: var(--radius);">
+        <p style="font-size:0.85rem; color:#666; margin-bottom:0.75rem;">
+            CSV columns: <code>name, price, description, category, stock, featured, image_url, images, compare_at_price</code><br>
+            Only <strong>name</strong> and <strong>price</strong> are required.
+        </p>
+        <div class="form-group">
+            <label>Choose CSV File</label>
+            <input type="file" id="csvFileInput" accept=".csv">
+        </div>
+        <button class="btn btn-primary" onclick="importCSV()">Import</button>
+        <div id="csvResult" style="margin-top:0.75rem; font-size:0.9rem;"></div>
+    </div>
+</details>
+
+<!-- Add Product -->
+<details style="margin-bottom: 1.5rem;">
+    <summary style="cursor: pointer; font-weight: 500;">+ Add Product</summary>
+    <form id="addProductForm" style="max-width: 400px; margin-top: 1rem; padding: 1rem; background: var(--color-cream); border-radius: var(--radius);">
+        <div class="form-group">
+            <label>Name</label>
+            <input type="text" name="name" required>
+        </div>
+        <div class="form-group">
+            <label>Description</label>
+            <textarea name="description" rows="2"></textarea>
+        </div>
+        <div class="form-group">
+            <label>Price ({{ settings.currency_symbol|default('Rs.') }})</label>
+            <input type="number" name="price" step="0.01" required>
+        </div>
+        <div class="form-group">
+            <label>Compare at (optional)</label>
+            <input type="number" name="compare_at_price" step="0.01">
+        </div>
+        <div class="form-group">
+            <label>Category</label>
+            <select name="category_id">
+                <option value="">—</option>
+                {% for c in categories %}
+                <option value="{{ c.id }}">{{ c.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Stock</label>
+            <input type="number" name="stock" value="0">
+        </div>
+        <div class="form-group">
+            <label>Main Image URL</label>
+            <input type="text" name="image_url" placeholder="https://...">
+        </div>
+        <div class="form-group">
+            <label>Extra Images (comma-separated URLs)</label>
+            <textarea name="images" rows="2" placeholder="https://img1.com, https://img2.com, https://img3.com"></textarea>
+            <small style="color:#888;">First image above is the main one shown in listings.</small>
+        </div>
+        <div class="form-group">
+            <label><input type="checkbox" name="featured"> Featured</label>
+        </div>
+        <button type="submit" class="btn btn-primary">Add Product</button>
+    </form>
+</details>
+
+<table class="admin-table">
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Price</th>
+            <th>Stock</th>
+            <th>Category</th>
+            <th>Featured</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for p in products %}
+        <tr data-product-id="{{ p.id }}">
+            <td>{{ p.name }}</td>
+            <td>{{ settings.currency_symbol|default('Rs.') }}{{ "%.0f"|format(p.price) }}</td>
+            <td>{{ p.stock }}</td>
+            <td>{{ p.category_name or '-' }}</td>
+            <td>{{ 'Yes' if p.featured else 'No' }}</td>
+            <td>
+                <button type="button" class="btn btn-outline btn-sm edit-product-btn" data-id="{{ p.id }}">Edit</button>
+                <button type="button" class="btn btn-danger btn-sm delete-product-btn" data-id="{{ p.id }}" data-name="{{ p.name }}">Delete</button>
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6">No products.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<!-- Edit Modal -->
+<div id="editProductModal" class="admin-modal" style="display: none;" onclick="if(event.target===this)this.style.display='none'">
+    <div class="admin-modal-content">
+        <h3>Edit Product</h3>
+        <form id="editProductForm">
+            <input type="hidden" name="id" id="editProductId">
+            <div class="form-group">
+                <label>Name</label>
+                <input type="text" name="name" id="editProductName" required>
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                <textarea name="description" id="editProductDesc" rows="2"></textarea>
+            </div>
+            <div class="form-group">
+                <label>Price ({{ settings.currency_symbol|default('Rs.') }})</label>
+                <input type="number" name="price" id="editProductPrice" step="0.01" required>
+            </div>
+            <div class="form-group">
+                <label>Compare at (optional)</label>
+                <input type="number" name="compare_at_price" id="editProductCompare" step="0.01">
+            </div>
+            <div class="form-group">
+                <label>Category</label>
+                <select name="category_id" id="editProductCat">
+                    <option value="">—</option>
+                    {% for c in categories %}
+                    <option value="{{ c.id }}">{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Stock</label>
+                <input type="number" name="stock" id="editProductStock" value="0">
+            </div>
+            <div class="form-group">
+                <label>Main Image URL</label>
+                <input type="text" name="image_url" id="editProductImage" placeholder="https://...">
+            </div>
+            <div class="form-group">
+                <label>Extra Images (comma-separated URLs)</label>
+                <textarea name="images" id="editProductImages" rows="2" placeholder="https://img1.com, https://img2.com"></textarea>
+                <small style="color:#888;">These show as a gallery on the product page.</small>
+            </div>
+            <div class="form-group">
+                <label><input type="checkbox" name="featured" id="editProductFeatured"> Featured</label>
+            </div>
+            <button type="submit" class="btn btn-primary">Save</button>
+            <button type="button" class="btn btn-outline" id="closeProductModal">Cancel</button>
+        </form>
+    </div>
+</div>
+
+<script>
+const productsData = {{ products|tojson }};
+
+document.querySelectorAll('.edit-product-btn').forEach(btn => {
+    btn.onclick = () => {
+        const p = productsData.find(x => x.id == btn.dataset.id);
+        if (!p) return;
+        document.getElementById('editProductId').value = p.id;
+        document.getElementById('editProductName').value = p.name || '';
+        document.getElementById('editProductDesc').value = p.description || '';
+        document.getElementById('editProductPrice').value = p.price || '';
+        document.getElementById('editProductCompare').value = p.compare_at_price || '';
+        document.getElementById('editProductCat').value = p.category_id || '';
+        document.getElementById('editProductStock').value = p.stock || 0;
+        document.getElementById('editProductFeatured').checked = !!p.featured;
+        document.getElementById('editProductImage').value = p.image_url || '';
+        document.getElementById('editProductImages').value = p.images || '';
+        document.getElementById('editProductModal').style.display = 'flex';
+    };
+});
+
+document.getElementById('closeProductModal').onclick = () => {
+    document.getElementById('editProductModal').style.display = 'none';
+};
+
+document.getElementById('editProductForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const id = document.getElementById('editProductId').value;
+    const form = e.target;
+    const data = {
+        name: form.name.value,
+        description: form.description.value,
+        price: form.price.value,
+        compare_at_price: form.compare_at_price.value || null,
+        category_id: form.category_id.value || null,
+        stock: form.stock.value || 0,
+        featured: form.featured.checked,
+        image_url: form.image_url.value || null,
+        images: form.images.value || null
+    };
+    const res = await fetch('/admin/api/products/' + id, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    });
+    if (res.ok) location.reload();
+};
+
+document.querySelectorAll('.delete-product-btn').forEach(btn => {
+    btn.onclick = async () => {
+        if (!confirm('Delete "' + btn.dataset.name + '"?')) return;
+        const res = await fetch('/admin/api/products/' + btn.dataset.id, { method: 'DELETE' });
+        if (res.ok) location.reload();
+    };
+});
+
+document.getElementById('addProductForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    const data = {
+        name: form.name.value,
+        description: form.description.value,
+        price: form.price.value,
+        compare_at_price: form.compare_at_price.value || null,
+        category_id: form.category_id.value || null,
+        stock: form.stock.value || 0,
+        featured: form.featured.checked,
+        image_url: form.image_url.value || null,
+        images: form.images.value || null
+    };
+    const res = await fetch('/admin/api/products', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    });
+    if (res.ok) {
+        form.reset();
+        location.reload();
+    } else {
+        const err = await res.json();
+        alert(err.error || 'Failed');
+    }
+};
+
+async function importCSV() {
+    const input = document.getElementById('csvFileInput');
+    const result = document.getElementById('csvResult');
+    if (!input.files.length) { alert('Please choose a CSV file first.'); return; }
+    const formData = new FormData();
+    formData.append('csv_file', input.files[0]);
+    result.textContent = 'Importing...';
+    const res = await fetch('/admin/api/products/import-csv', { method: 'POST', body: formData });
+    const data = await res.json();
+    if (data.success) {
+        result.innerHTML = '<span style="color:green;">✓ Imported ' + data.imported + ' products.</span>' +
+            (data.errors.length ? '<br><span style="color:orange;">Warnings: ' + data.errors.join(', ') + '</span>' : '');
+        setTimeout(() => location.reload(), 1500);
+    } else {
+        result.innerHTML = '<span style="color:red;">Error: ' + (data.error || 'Import failed') + '</span>';
+    }
+}
+</script>
+{% endblock %}

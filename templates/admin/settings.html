@@ -1,0 +1,100 @@
+{% extends "admin/base.html" %}
+{% block content %}
+<h1>Store Settings</h1>
+<p>Customize your Sasta Bazar store.</p>
+
+<form id="settingsForm" style="max-width: 500px; margin-top: 1.5rem;">
+    <div class="form-group">
+        <label>Store Name</label>
+        <input type="text" name="store_name" value="{{ settings.store_name|default('Sasta Bazar') }}">
+    </div>
+    <div class="form-group">
+        <label>Tagline</label>
+        <input type="text" name="tagline" value="{{ settings.tagline|default('Affordable Skincare for Everyone') }}">
+    </div>
+    <div class="form-group">
+        <label>Currency Symbol</label>
+        <input type="text" name="currency_symbol" value="{{ settings.currency_symbol|default('Rs.') }}">
+    </div>
+    <div class="form-group">
+        <label>Support Email</label>
+        <input type="email" name="support_email" value="{{ settings.support_email }}">
+    </div>
+    <div class="form-group">
+        <label>Support Phone</label>
+        <input type="text" name="support_phone" value="{{ settings.support_phone }}">
+    </div>
+    <div class="form-group">
+        <label>Shipping Fee ({{ settings.currency_symbol|default('Rs.') }})</label>
+        <input type="number" name="shipping_fee" value="{{ settings.shipping_fee|default('150') }}">
+    </div>
+    <div class="form-group">
+        <label>Tax Rate (%)</label>
+        <input type="number" name="tax_rate" value="{{ settings.tax_rate|default('0') }}" step="0.01">
+    </div>
+    <div class="form-group">
+        <label>
+            <input type="checkbox" name="cod_enabled" {{ 'checked' if settings.cod_enabled != 'false' }}>
+            Cash on Delivery Enabled
+        </label>
+    </div>
+    <div class="form-group">
+        <label>
+            <input type="checkbox" name="stripe_enabled" {{ 'checked' if settings.stripe_enabled == 'true' }}>
+            Stripe Payments Enabled
+        </label>
+    </div>
+    <div class="form-group">
+        <label>Stripe Publishable Key (for card payments)</label>
+        <input type="text" name="stripe_public_key" value="{{ settings.stripe_public_key|default('') }}" placeholder="pk_test_...">
+    </div>
+
+    <h3 style="margin: 2rem 0 1rem;">Mobile Payments</h3>
+    <div class="form-group">
+        <label>EasyPaisa Account Number</label>
+        <input type="text" name="easypaisa_number" value="{{ settings.easypaisa_number|default('0300-0000000') }}" placeholder="0300-0000000">
+    </div>
+    <div class="form-group">
+        <label>JazzCash Account Number</label>
+        <input type="text" name="jazzcash_number" value="{{ settings.jazzcash_number|default('0300-0000000') }}" placeholder="0300-0000000">
+    </div>
+
+    <h3 style="margin: 2rem 0 1rem;">Header & Footer</h3>
+    <div class="form-group">
+        <label>Extra Header Links</label>
+        <input type="text" name="header_extra_links" value="{{ settings.header_extra_links|default('') }}" placeholder="About|/about, FAQ|/faq">
+        <small style="color: var(--color-charcoal-light);">Format: Label|URL, Label|URL</small>
+    </div>
+    <div class="form-group">
+        <label>Footer Copyright</label>
+        <input type="text" name="footer_copyright" value="{{ settings.footer_copyright|default('') }}" placeholder="© 2025 Sasta Bazar">
+        <small style="color: var(--color-charcoal-light);">Leave blank for default</small>
+    </div>
+    <div class="form-group">
+        <label>Footer Extra (HTML allowed)</label>
+        <textarea name="footer_extra" rows="3" placeholder="<p>Extra links or text</p>">{{ settings.footer_extra|default('') }}</textarea>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Save Settings</button>
+</form>
+
+<script>
+document.getElementById('settingsForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    const data = {};
+    for (const el of form.elements) {
+        if (el.name && !el.name.startsWith('_')) {
+            if (el.type === 'checkbox') data[el.name] = el.checked ? 'true' : 'false';
+            else data[el.name] = el.value;
+        }
+    }
+    const res = await fetch('/admin/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    });
+    if (res.ok) alert('Settings saved!');
+};
+</script>
+{% endblock %}

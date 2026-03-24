@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ settings.store_name|default('Sasta Bazar') }}{% endblock %} | {{ settings.tagline|default('Affordable Skincare') }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <header class="site-header">
+        <div class="header-inner">
+            <a href="{{ url_for('index') }}" class="logo">{{ settings.store_name|default('Sasta Bazar') }}</a>
+            <nav class="main-nav">
+                <a href="{{ url_for('index') }}">Home</a>
+                <div class="nav-dropdown">
+                    <a href="{{ url_for('products') }}" class="nav-dropdown-trigger">Categories ▾</a>
+                    <div class="nav-dropdown-menu">
+                        <a href="{{ url_for('products') }}">All Products</a>
+                        {% for cat in nav_categories %}
+                        <a href="{{ url_for('products', category=cat.slug) }}">{{ cat.name }}</a>
+                        {% endfor %}
+                    </div>
+                </div>
+                <a href="{{ url_for('products') }}">Shop</a>
+                {% set extra_links = (settings.header_extra_links or '').strip() %}
+                {% if extra_links %}
+                {% for part in extra_links.split(',') %}
+                {% set p = part.strip().split('|', 1) %}
+                {% if p|length == 2 %}
+                <a href="{{ p[1].strip() }}">{{ p[0].strip() }}</a>
+                {% endif %}
+                {% endfor %}
+                {% endif %}
+                <a href="{{ url_for('cart') }}" class="cart-link">
+                    Cart <span class="cart-count" id="cartCount">0</span>
+                </a>
+                {% if session.get('admin_logged_in') %}
+                <a href="{{ url_for('admin_dashboard') }}">Admin</a>
+                <a href="{{ url_for('admin_logout') }}">Logout</a>
+                {% endif %}
+            </nav>
+            <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Menu">☰</button>
+        </div>
+    </header>
+
+    <main class="main-content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flash-messages">
+            {% for category, msg in messages %}
+            <div class="flash flash-{{ category }}">{{ msg }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <div class="footer-inner">
+            <div class="footer-brand">
+                <span class="logo">{{ settings.store_name|default('Sasta Bazar') }}</span>
+                <p class="tagline">{{ settings.tagline|default('Affordable Skincare for Everyone') }}</p>
+            </div>
+            <div class="footer-contact">
+                <p>Contact Us</p>
+                <a href="mailto:{{ settings.support_email }}">{{ settings.support_email }}</a>
+                <span>{{ settings.support_phone }}</span>
+            </div>
+            {% if settings.footer_extra %}
+            <div class="footer-extra">{{ settings.footer_extra|safe }}</div>
+            {% endif %}
+        </div>
+        <div class="footer-copyright">{{ settings.footer_copyright if settings.footer_copyright else '© ' ~ current_year ~ ' ' ~ (settings.store_name|default('Sasta Bazar')) }}</div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

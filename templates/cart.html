@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="cart-page section">
+    <div class="section-bg" style="padding: 2rem;">
+    <h1 class="section-title">Your Cart</h1>
+    <div id="cartItems"></div>
+    <div id="cartEmpty" class="cart-empty" style="display: none;">
+        <p>Your cart is empty.</p>
+        <a href="{{ url_for('products') }}" class="btn btn-primary" style="margin-top: 1rem;">Continue Shopping</a>
+    </div>
+    <div id="cartSummary" style="display: none;">
+        <div class="order-summary">
+            <div class="order-summary-row">
+                <span>Subtotal</span>
+                <span id="cartSubtotal">Rs. 0</span>
+            </div>
+            <div class="order-summary-row">
+                <span>Shipping</span>
+                <span id="cartShipping">{{ settings.currency_symbol|default('Rs.') }}{{ settings.shipping_fee|default('150') }}</span>
+            </div>
+            <div class="order-summary-row total">
+                <span>Total</span>
+                <span id="cartTotal">Rs. 0</span>
+            </div>
+        </div>
+        <a href="{{ url_for('checkout') }}" class="btn btn-primary btn-block" style="margin-top: 1rem;">Proceed to Checkout</a>
+    </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function() {
+    const container = document.getElementById('cartItems');
+    const empty = document.getElementById('cartEmpty');
+    const summary = document.getElementById('cartSummary');
+    const cart = window.getCart();
+    const symbol = '{{ settings.currency_symbol|default("Rs.") }}';
+    const shipping = parseFloat('{{ settings.shipping_fee|default("150") }}') || 150;
+
+    if (cart.length === 0) {
+        empty.style.display = 'block';
+    } else {
+        summary.style.display = 'block';
+        let html = '';
+        let subtotal = 0;
+        cart.forEach(item => {
+            const line = item.price * item.quantity;
+            subtotal += line;
+            html += `<div class="cart-item">
+                <div class="cart-item-image">✨</div>
+                <div class="cart-item-info">
+                    <strong>${escapeHtml(item.name)}</strong>
+                    <p>${symbol}${item.price.toFixed(0)} × ${item.quantity}</p>
+                    <span class="cart-item-price">${symbol}${line.toFixed(0)}</span>
+                </div>
+                <button class="btn btn-outline" onclick="removeFromCart(${item.id}); location.reload();">Remove</button>
+            </div>`;
+        });
+        container.innerHTML = html;
+        document.getElementById('cartSubtotal').textContent = symbol + subtotal.toFixed(0);
+        document.getElementById('cartTotal').textContent = symbol + (subtotal + shipping).toFixed(0);
+    }
+})();
+</script>
+{% endblock %}

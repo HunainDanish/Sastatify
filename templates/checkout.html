@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="checkout-page section">
+    <div class="section-bg" style="max-width: 560px; margin: 0 auto; padding: 2rem;">
+    <h1 class="section-title">Checkout</h1>
+    <form class="checkout-form" id="checkoutForm">
+        <div class="form-group">
+            <label>Full Name *</label>
+            <input type="text" name="name" required placeholder="Your name">
+        </div>
+        <div class="form-group">
+            <label>Email *</label>
+            <input type="email" name="email" required placeholder="your@email.com">
+        </div>
+        <div class="form-group">
+            <label>Phone</label>
+            <input type="tel" name="phone" placeholder="+92 300 1234567">
+        </div>
+        <div class="form-group">
+            <label>Shipping Address *</label>
+            <textarea name="address" required rows="3" placeholder="Full address for delivery"></textarea>
+        </div>
+
+        <h3 style="margin: 1.5rem 0 0.5rem;">Payment Method</h3>
+        <div class="payment-methods">
+            {% if settings.cod_enabled != 'false' %}
+            <label class="payment-method selected" data-method="cod">
+                <input type="radio" name="payment" value="cod" checked> Cash on Delivery (COD)
+            </label>
+            {% endif %}
+            <label class="payment-method" data-method="easypaisa">
+                <input type="radio" name="payment" value="easypaisa"> EasyPaisa
+            </label>
+            <label class="payment-method" data-method="jazzcash">
+                <input type="radio" name="payment" value="jazzcash"> JazzCash
+            </label>
+            {% if settings.stripe_enabled == 'true' %}
+            <label class="payment-method" data-method="stripe">
+                <input type="radio" name="payment" value="stripe"> Card (Stripe)
+            </label>
+            {% endif %}
+        </div>
+
+        <div id="mobilePaisa" style="display:none; margin-top: 1rem; padding: 1rem; background: var(--color-cream, #f9f6f1); border-radius: 8px; border: 1px solid #ddd;">
+            <div id="easypaisaInfo" style="display:none;">
+                <p style="font-weight:600; margin-bottom:0.4rem;">&#128241; EasyPaisa Account</p>
+                <p style="font-size:0.95rem;">Send payment to: <strong>{{ settings.easypaisa_number|default('0300-0000000') }}</strong></p>
+                <p style="font-size:0.85rem; color:#666; margin-top:0.25rem;">Account Name: <strong>{{ settings.store_name|default('Sasta Bazar') }}</strong></p>
+            </div>
+            <div id="jazzcashInfo" style="display:none;">
+                <p style="font-weight:600; margin-bottom:0.4rem;">&#128241; JazzCash Account</p>
+                <p style="font-size:0.95rem;">Send payment to: <strong>{{ settings.jazzcash_number|default('0300-0000000') }}</strong></p>
+                <p style="font-size:0.85rem; color:#666; margin-top:0.25rem;">Account Name: <strong>{{ settings.store_name|default('Sasta Bazar') }}</strong></p>
+            </div>
+            <div class="form-group" style="margin-top:0.75rem; margin-bottom:0;">
+                <label>Transaction ID / Receipt Number *</label>
+                <input type="text" id="transactionId" name="transaction_id" placeholder="e.g. TXN1234567890" style="width:100%;">
+                <p style="font-size:0.8rem; color:#888; margin-top:0.25rem;">Enter the transaction ID from your payment confirmation SMS.</p>
+            </div>
+        </div>
+
+        <div class="order-summary" id="checkoutSummary">
+            <div class="order-summary-row">
+                <span>Subtotal</span>
+                <span id="checkSubtotal">Rs. 0</span>
+            </div>
+            <div class="order-summary-row">
+                <span>Shipping</span>
+                <span id="checkShipping">{{ settings.currency_symbol|default('Rs.') }}{{ settings.shipping_fee|default('150') }}</span>
+            </div>
+            <div class="order-summary-row total">
+                <span>Total</span>
+                <span id="checkTotal">Rs. 0</span>
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block" style="margin-top: 1rem;">Place Order</button>
+    </form>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function() {
+    const symbol = '{{ settings.currency_symbol|default("Rs.") }}';
+    const shipping = parseFloat('{{ settings.shipping_fee|default("150") }}') || 150;
+    const cart = window.getCart();
+
+    let subtotal = 0;
+    cart.forEach(item => subtotal += item.price * item.quantity);
+    document.getElementById('checkSubtotal').textContent = symbol + subtotal.toFixed(0);
+    document.getElementById('checkTotal').textContent = symbol + (subtotal + shipping).toFixed(0);
+
+    document.querySelectorAll('.payment-method').forEach(el => {
+        el.onclick = () => {
+            document.querySelectorAll('.payment-method').forEach(m => m.classList.remove('selected'));
+            el.classList.add('selected');
+            el.querySelector('input').checked = true;
+            const method = el.dataset.method;
+            const box = document.getElementById('mobilePaisa');
+            const epInfo = document.getElementById('easypaisaInfo');
+            const jcInfo = document.getElementById('jazzcashInfo');
+            if (method === 'easypaisa') {
+                box.style.display = 'block';
+                epInfo.style.display = 'block';
+                jcInfo.style.display = 'none';
+            } else if (method === 'jazzcash') {
+                box.style.display = 'block';
+                epInfo.style.display = 'none';
+                jcInfo.style.display = 'block';
+            } else {
+                box.style.display = 'none';
+                epInfo.style.display = 'none';
+                jcInfo.style.display = 'none';
+            }
+        };
+    });
+
+    document.getElementById('checkoutForm').onsubmit = async (e) => {
+        e.preventDefault();
+        if (cart.length === 0) {
+            alert('Your cart is empty.');
+            return;
+        }
+        const form = e.target;
+        const payment_method = form.payment.value;
+        const txnId = (document.getElementById('transactionId').value || '').trim();
+        if ((payment_method === 'easypaisa' || payment_method === 'jazzcash') && !txnId) {
+            alert('Please enter your Transaction ID / Receipt Number.');
+            document.getElementById('transactionId').focus();
+            return;
+        }
+        const customer = {
+            name: form.name.value,
+            email: form.email.value,
+            phone: form.phone.value,
+            address: form.address.value
+        };
+        const notes = txnId ? (payment_method.toUpperCase() + ' TXN: ' + txnId) : '';
+        const res = await fetch('/api/create-order', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                items: cart.map(i => ({ id: i.id, product_id: i.id, name: i.name, price: i.price, quantity: i.quantity })),
+                customer,
+                payment_method,
+                notes
+            })
+        });
+        const data = await res.json();
+        if (data.success) {
+            window.clearCart();
+            window.location.href = '/order-success/' + data.order_number;
+        } else {
+            alert(data.error || 'Order failed.');
+        }
+    };
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="order-success">
+    <h1>Thank You for Your Order!</h1>
+    <p>Order placed successfully.</p>
+    <p class="order-number">Order #{{ order.order_number }}</p>
+    <p>We'll send a confirmation to {{ order.customer_email }}</p>
+    <a href="{{ url_for('products') }}" class="btn btn-primary" style="margin-top: 1.5rem;">Continue Shopping</a>
+</div>
+{% endblock %}
